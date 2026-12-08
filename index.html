@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <!-- Pengaturan karakter dan viewport responsif untuk semua ukuran layar -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WA Direct - Pembuat Link WhatsApp Instan</title>
+
+    <!-- Memuat Google Fonts 'Inter' agar tipografi modern dan sangat mudah dibaca -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Memuat Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Memuat FontAwesome 6 via CDN untuk ikon-ikon aplikasi -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Konfigurasi Kustom Tailwind untuk warna khas WhatsApp dan animasi -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        wa: {
+                            light: '#25D366',      // Hijau terang khas WhatsApp
+                            teal: '#128C7E',       // Hijau medium WhatsApp
+                            dark: '#075E54',       // Hijau gelap header WhatsApp
+                            bg: '#ECE5DD',         // Latar belakang chat WhatsApp
+                            bubble: '#DCF8C6',     // Warna gelembung pesan terkirim
+                            soft: '#E8F8EE'        // Hijau lembut untuk aksen latar
+                        }
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-short': 'bounceShort 0.5s ease-in-out'
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(16px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        bounceShort: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Gaya CSS tambahan untuk pola latar chat dan transisi halus -->
+    <style>
+        /* Pola latar belakang menyerupai wallpaper klasik WhatsApp */
+        .wa-chat-pattern {
+            background-color: #ECE5DD;
+            background-image: radial-gradient(#128C7E 0.75px, transparent 0.75px), radial-gradient(#128C7E 0.75px, #ECE5DD 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            background-blend-mode: soft-light;
+        }
+
+        /* Kustomisasi scrollbar agar rapi */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #128C7E;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-50 via-green-50 to-teal-100 min-h-screen font-sans text-gray-800 flex flex-col justify-between selection:bg-wa-light selection:text-white">
+
+    <!-- ==================== HEADER / NAVBAR ==================== -->
+    <header class="bg-gradient-to-r from-wa-dark via-wa-teal to-wa-dark text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <!-- Ikon Logo WhatsApp dengan animasi ringan -->
+                <div class="bg-wa-light text-white w-12 h-12 rounded-2xl flex items-center justify-center shadow-md transform transition hover:scale-110">
+                    <i class="fa-brands fa-whatsapp text-3xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">WA Link Generator</h1>
+                    <p class="text-xs sm:text-sm text-emerald-100">Kirim pesan WhatsApp tanpa simpan nomor</p>
+                </div>
+            </div>
+
+            <!-- Badge Status -->
+            <div class="hidden sm:flex items-center space-x-2 bg-white/15 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium border border-white/20">
+                <span class="w-2.5 h-2.5 rounded-full bg-wa-light animate-ping"></span>
+                <span>Gratis & Cepat</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-grow">
+        
+        <!-- Banner Notifikasi / Peringatan Kustom (Menggantikan alert bawaan browser) -->
+        <div id="toastNotification" class="fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+            <div id="toastBox" class="flex items-center space-x-3 bg-wa-dark text-white px-6 py-4 rounded-2xl shadow-2xl border-l-4 border-wa-light">
+                <i id="toastIcon" class="fa-solid fa-circle-check text-2xl text-wa-light"></i>
+                <span id="toastMessage" class="text-base sm:text-lg font-semibold">Link berhasil disalin!</span>
+            </div>
+        </div>
+
+        <!-- Grid Utama: Kolom Kiri (Form Input) & Kolom Kanan (Pratinjau & Hasil Link) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- ==================== KOLOM KIRI: FORMULIR INPUT ==================== -->
+            <section class="lg:col-span-7 bg-white rounded-3xl shadow-xl border border-emerald-100 p-6 sm:p-8 animate-fade-in-up">
+                <div class="flex items-center space-x-3 mb-6 pb-4 border-b border-gray-100">
+                    <div class="w-10 h-10 rounded-xl bg-wa-soft text-wa-teal flex items-center justify-center">
+                        <i class="fa-solid fa-pen-to-square text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-gray-900">Isi Data Tujuan</h2>
+                        <p class="text-sm sm:text-base text-gray-500">Masukkan nomor WhatsApp & teks pesan Anda</p>
+                    </div>
+                </div>
+
+                <form id="waForm" class="space-y-6" novalidate>
+                    <!-- Input Nomor Telepon Target -->
+                    <div>
+                        <label for="phoneInput" class="block text-base sm:text-lg font-bold text-gray-800 mb-2">
+                            <i class="fa-solid fa-phone text-wa-teal mr-2"></i>Nomor WhatsApp Target <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative flex items-center">
+                            <span class="absolute left-4 text-wa-teal font-bold text-lg select-none">
+                                <i class="fa-brands fa-whatsapp text-xl"></i>
+                            </span>
+                            <input 
+                                type="tel" 
+                                id="phoneInput" 
+                                placeholder="Contoh: 081234567890 atau 6281234567890" 
+                                class="w-full pl-12 pr-12 py-4 text-lg sm:text-xl font-medium bg-gray-50 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-wa-light focus:ring-4 focus:ring-wa-light/20 outline-none transition-all"
+                                required
+                            >
+                            <!-- Tombol hapus cepat nomor -->
+                            <button 
+                                type="button" 
+                                id="clearPhoneBtn" 
+                                title="Hapus nomor"
+                                class="hidden absolute right-4 text-gray-400 hover:text-red-500 p-2 transition"
+                            >
+                                <i class="fa-solid fa-circle-xmark text-xl"></i>
+                            </button>
+                        </div>
+                        <!-- Pesan Error Validasi Nomor -->
+                        <p id="phoneError" class="hidden mt-2 text-base font-medium text-red-600 flex items-center">
+                            <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+                            <span>Masukkan nomor WhatsApp yang valid (minimal 8 digit angka).</span>
+                        </p>
+                        <!-- Keterangan Bantuan -->
+                        <p class="mt-2 text-sm sm:text-base text-gray-500 flex items-start">
+                            <i class="fa-solid fa-circle-info text-wa-teal mt-1 mr-2"></i>
+                            <span>Awalan <strong>08...</strong> akan otomatis diubah menjadi kode negara Indonesia (<strong>628...</strong>).</span>
+                        </p>
+                    </div>
+
+                    <!-- Input Isi Pesan -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="messageInput" class="block text-base sm:text-lg font-bold text-gray-800">
+                                <i class="fa-solid fa-comment-dots text-wa-teal mr-2"></i>Isi Pesan (Opsional)
+                            </label>
+                            <span id="charCounter" class="text-sm font-medium text-gray-400">0 karakter</span>
+                        </div>
+
+                        <!-- Template Pesan Cepat (Chips) -->
+                        <div class="mb-3 flex flex-wrap gap-2">
+                            <span class="text-xs sm:text-sm font-semibold text-gray-500 w-full mb-0.5">Template Cepat:</span>
+                            <button type="button" data-template="Halo Kak, saya ingin bertanya tentang produk/layanan Anda." class="template-chip text-xs sm:text-sm bg-wa-soft hover:bg-wa-light hover:text-white text-wa-dark font-medium px-3.5 py-2 rounded-xl border border-emerald-200 transition-all cursor-pointer">
+                                👋 Tanya Produk
+                            </button>
+                            <button type="button" data-template="Permisi Kak, saya mau melakukan pemesanan. Apakah stok masih tersedia?" class="template-chip text-xs sm:text-sm bg-wa-soft hover:bg-wa-light hover:text-white text-wa-dark font-medium px-3.5 py-2 rounded-xl border border-emerald-200 transition-all cursor-pointer">
+                                🛒 Mau Order
+                            </button>
+                            <button type="button" data-template="Halo, mohon informasi lebih lanjut terkait jadwal dan lokasinya ya. Terima kasih!" class="template-chip text-xs sm:text-sm bg-wa-soft hover:bg-wa-light hover:text-white text-wa-dark font-medium px-3.5 py-2 rounded-xl border border-emerald-200 transition-all cursor-pointer">
+                                📍 Tanya Lokasi
+                            </button>
+                        </div>
+
+                        <textarea 
+                            id="messageInput" 
+                            rows="4" 
+                            placeholder="Ketik pesan yang ingin langsung muncul di kolom chat WhatsApp target..." 
+                            class="w-full p-4 text-lg sm:text-xl bg-gray-50 border-2 border-gray-200 rounded-2xl focus:bg-white focus:border-wa-light focus:ring-4 focus:ring-wa-light/20 outline-none transition-all resize-y"
+                        ></textarea>
+                    </div>
+
+                    <!-- Tombol Aksi Utama: Buat Link & Reset -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button 
+                            type="submit" 
+                            class="flex-1 bg-gradient-to-r from-wa-light to-wa-teal hover:from-wa-teal hover:to-wa-dark text-white font-bold text-lg sm:text-xl py-4 px-6 rounded-2xl shadow-lg hover:shadow-emerald-500/30 transform hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center space-x-3 cursor-pointer"
+                        >
+                            <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+                            <span>Buat Link WhatsApp</span>
+                        </button>
+
+                        <button 
+                            type="button" 
+                            id="resetBtn"
+                            class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-base sm:text-lg py-4 px-5 rounded-2xl transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                            title="Bersihkan semua kolom"
+                        >
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ==================== KOLOM KANAN: PRATINJAU & HASIL LINK ==================== -->
+            <aside class="lg:col-span-5 space-y-6 animate-fade-in-up" style="animation-delay: 0.1s;">
+
+                <!-- Kartu Hasil Output Link WhatsApp (Muncul & Terupdate Otomatis) -->
+                <div id="resultCard" class="bg-white rounded-3xl shadow-xl border-2 border-wa-light/40 p-6 sm:p-7 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-wa-light text-white flex items-center justify-center shadow-sm">
+                                <i class="fa-solid fa-link text-lg"></i>
+                            </span>
+                            <h3 class="text-xl font-bold text-gray-900">Hasil Link WA</h3>
+                        </div>
+                        <span id="statusBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-gray-100 text-gray-500">
+                            Menunggu Input
+                        </span>
+                    </div>
+
+                    <!-- Kotak Tampilan Link Output -->
+                    <div class="bg-emerald-50/80 border-2 border-dashed border-wa-teal/40 rounded-2xl p-4 mb-5 break-all">
+                        <p id="generatedLinkText" class="text-base sm:text-lg font-mono font-semibold text-wa-dark select-all">
+                            https://wa.me/628...
+                        </p>
+                    </div>
+
+                    <!-- Tombol Salin Link & Buka WhatsApp -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button 
+                            type="button" 
+                            id="copyBtn" 
+                            disabled
+                            class="w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-gray-200 text-gray-400 cursor-not-allowed"
+                        >
+                            <i id="copyIcon" class="fa-regular fa-copy text-xl"></i>
+                            <span id="copyBtnText">Salin Link</span>
+                        </button>
+
+                        <a 
+                            id="openWaBtn" 
+                            href="#" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            aria-disabled="true"
+                            class="w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-gray-200 text-gray-400 pointer-events-none"
+                        >
+                            <i class="fa-brands fa-whatsapp text-xl"></i>
+                            <span>Buka WA</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Kartu Simulasi Pratinjau Tampilan Chat WhatsApp -->
+                <div class="rounded-3xl shadow-xl overflow-hidden border border-emerald-200">
+                    <!-- Header Simulasi Chat -->
+                    <div class="bg-wa-dark text-white px-5 py-3.5 flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full bg-wa-teal flex items-center justify-center text-white font-bold">
+                            <i class="fa-solid fa-user text-lg"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <p id="previewPhoneDisplay" class="font-bold text-base sm:text-lg truncate">+62 8XX-XXXX-XXXX</p>
+                            <p class="text-xs text-emerald-200 flex items-center">
+                                <span class="w-2 h-2 bg-wa-light rounded-full mr-1.5"></span>Pratinjau Tampilan Chat
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Area Gelembung Pesan -->
+                    <div class="wa-chat-pattern p-5 min-h-[170px] flex flex-col justify-end">
+                        <div class="self-end max-w-[90%] bg-wa-bubble text-gray-800 rounded-2xl rounded-tr-none px-4 py-3 shadow-md relative">
+                            <p id="previewMessageDisplay" class="text-base sm:text-lg whitespace-pre-wrap break-words text-gray-700 italic">
+                                Halo! Pesan Anda akan muncul di sini...
+                            </p>
+                            <div class="flex items-center justify-end space-x-1 mt-1 text-xs text-gray-500">
+                                <span id="previewTime">12:00</span>
+                                <i class="fa-solid fa-check-double text-sky-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white/80 backdrop-blur-sm border-t border-emerald-100 py-5 mt-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center text-gray-600 text-sm sm:text-base">
+            <p>
+                Dibuat dengan <i class="fa-solid fa-heart text-wa-light mx-1"></i> menggunakan tema hijau khas <strong>WhatsApp</strong>. 
+                Semua proses pembuatan link berjalan 100% di browser Anda (aman & privat).
+            </p>
+        </div>
+    </footer>
+
+    <!-- ==================== SCRIPT LOGIKA JAVASCRIPT ==================== -->
+    <script>
+        // Menjalankan skrip setelah seluruh elemen DOM selesai dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. INISIALISASI ELEMEN DOM
+            const waForm = document.getElementById('waForm');
+            const phoneInput = document.getElementById('phoneInput');
+            const clearPhoneBtn = document.getElementById('clearPhoneBtn');
+            const phoneError = document.getElementById('phoneError');
+            const messageInput = document.getElementById('messageInput');
+            const charCounter = document.getElementById('charCounter');
+            const templateChips = document.querySelectorAll('.template-chip');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // Elemen Output & Pratinjau
+            const resultCard = document.getElementById('resultCard');
+            const statusBadge = document.getElementById('statusBadge');
+            const generatedLinkText = document.getElementById('generatedLinkText');
+            const copyBtn = document.getElementById('copyBtn');
+            const copyIcon = document.getElementById('copyIcon');
+            const copyBtnText = document.getElementById('copyBtnText');
+            const openWaBtn = document.getElementById('openWaBtn');
+            
+            // Elemen Simulasi Chat
+            const previewPhoneDisplay = document.getElementById('previewPhoneDisplay');
+            const previewMessageDisplay = document.getElementById('previewMessageDisplay');
+            const previewTime = document.getElementById('previewTime');
+
+            // Elemen Toast Notification
+            const toastNotification = document.getElementById('toastNotification');
+            const toastBox = document.getElementById('toastBox');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+
+            let currentGeneratedUrl = '';
+            let toastTimeout;
+
+            // Mengatur jam saat ini pada pratinjau chat
+            function updateCurrentTime() {
+                const now = new Date();
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                previewTime.textContent = `${hours}:${minutes}`;
+            }
+            updateCurrentTime();
+
+            // 2. FUNGSI PEMBERSIH & FORMATTER NOMOR TELEPON
+            // Menghapus karakter selain angka dan mengubah awalan '0' menjadi '62' (Indonesia)
+            function formatPhoneNumber(rawPhone) {
+                // Hapus semua spasi, tanda hubung (-), tanda plus (+), dan karakter non-angka
+                let cleaned = rawPhone.replace(/\D/g, '');
+
+                // Jika diawali angka '0', ubah menjadi kode negara Indonesia '62'
+                if (cleaned.startsWith('0')) {
+                    cleaned = '62' + cleaned.substring(1);
+                } 
+                // Jika user langsung mengetik '8...' tanpa 0 atau 62, tambahkan '62'
+                else if (cleaned.startsWith('8')) {
+                    cleaned = '62' + cleaned;
+                }
+
+                return cleaned;
+            }
+
+            // 3. FUNGSI MEMBUAT LINK WHATSAPP & MEMPERBARUI TAMPILAN
+            function generateWhatsAppLink(showFeedback = false) {
+                const rawPhone = phoneInput.value.trim();
+                const formattedPhone = formatPhoneNumber(rawPhone);
+                const rawMessage = messageInput.value;
+
+                // Tampilkan atau sembunyikan tombol clear (X) pada input nomor
+                if (rawPhone.length > 0) {
+                    clearPhoneBtn.classList.remove('hidden');
+                } else {
+                    clearPhoneBtn.classList.add('hidden');
+                }
+
+                // Update pratinjau pesan chat secara real-time
+                if (rawMessage.trim().length > 0) {
+                    previewMessageDisplay.textContent = rawMessage;
+                    previewMessageDisplay.classList.remove('italic', 'text-gray-500');
+                    previewMessageDisplay.classList.add('text-gray-900');
+                } else {
+                    previewMessageDisplay.textContent = 'Halo! Pesan Anda akan muncul di sini...';
+                    previewMessageDisplay.classList.add('italic', 'text-gray-500');
+                    previewMessageDisplay.classList.remove('text-gray-900');
+                }
+
+                // Validasi: Nomor telepon minimal 8 digit setelah diformat
+                if (formattedPhone.length >= 8) {
+                    phoneError.classList.add('hidden');
+                    phoneInput.classList.remove('border-red-400', 'focus:border-red-500');
+
+                    // Susun URL resmi WhatsApp API (wa.me)
+                    let finalUrl = `https://wa.me/${formattedPhone}`;
+                    if (rawMessage.trim().length > 0) {
+                        const encodedText = encodeURIComponent(rawMessage);
+                        finalUrl += `?text=${encodedText}`;
+                    }
+
+                    currentGeneratedUrl = finalUrl;
+
+                    // Perbarui UI Output Link
+                    generatedLinkText.textContent = finalUrl;
+                    previewPhoneDisplay.textContent = `+${formattedPhone}`;
+                    
+                    // Ubah badge status menjadi Aktif
+                    statusBadge.textContent = 'Siap Digunakan';
+                    statusBadge.className = 'text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-wa-soft text-wa-dark border border-wa-light';
+
+                    // Aktifkan tombol Salin Link
+                    copyBtn.disabled = false;
+                    copyBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-wa-soft hover:bg-emerald-100 text-wa-dark border-2 border-wa-teal/30 cursor-pointer shadow-sm';
+
+                    // Aktifkan tombol Buka WA
+                    openWaBtn.href = finalUrl;
+                    openWaBtn.setAttribute('aria-disabled', 'false');
+                    openWaBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-wa-light hover:bg-wa-teal text-white shadow-md hover:shadow-lg cursor-pointer';
+
+                    // Jika dipicu dari klik tombol "Buat Link WhatsApp", beri efek animasi & notifikasi
+                    if (showFeedback) {
+                        resultCard.classList.remove('animate-bounce-short');
+                        void resultCard.offsetWidth; // Memicu reflow agar animasi dapat diulang
+                        resultCard.classList.add('animate-bounce-short');
+                        showToast('Link WhatsApp berhasil dibuat!', 'success');
+                    }
+
+                    return true;
+                } else {
+                    // Kondisi jika nomor belum valid / kosong
+                    currentGeneratedUrl = '';
+                    generatedLinkText.textContent = 'https://wa.me/628...';
+                    previewPhoneDisplay.textContent = '+62 8XX-XXXX-XXXX';
+
+                    statusBadge.textContent = 'Menunggu Input';
+                    statusBadge.className = 'text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-gray-100 text-gray-500';
+
+                    // Nonaktifkan tombol Salin & Buka WA
+                    copyBtn.disabled = true;
+                    copyBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-gray-200 text-gray-400 cursor-not-allowed';
+
+                    openWaBtn.href = '#';
+                    openWaBtn.setAttribute('aria-disabled', 'true');
+                    openWaBtn.className = 'w-full py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center space-x-2 transition-all bg-gray-200 text-gray-400 pointer-events-none';
+
+                    if (showFeedback) {
+                        phoneError.classList.remove('hidden');
+                        phoneInput.classList.add('border-red-400', 'focus:border-red-500');
+                        phoneInput.focus();
+                        showToast('Harap masukkan nomor WhatsApp yang valid!', 'error');
+                    }
+
+                    return false;
+                }
+            }
+
+            // 4. FUNGSI MENAMPILKAN NOTIFIKASI TOAST KUSTOM
+            function showToast(message, type = 'success') {
+                clearTimeout(toastTimeout);
+                toastMessage.textContent = message;
+
+                if (type === 'error') {
+                    toastBox.className = 'flex items-center space-x-3 bg-red-600 text-white px-6 py-4 rounded-2xl shadow-2xl border-l-4 border-red-200';
+                    toastIcon.className = 'fa-solid fa-circle-exclamation text-2xl text-white';
+                } else {
+                    toastBox.className = 'flex items-center space-x-3 bg-wa-dark text-white px-6 py-4 rounded-2xl shadow-2xl border-l-4 border-wa-light';
+                    toastIcon.className = 'fa-solid fa-circle-check text-2xl text-wa-light';
+                }
+
+                // Tampilkan toast dengan transisi halus
+                toastNotification.classList.remove('hidden');
+                setTimeout(() => {
+                    toastNotification.classList.remove('translate-y-4', 'opacity-0');
+                }, 10);
+
+                // Sembunyikan otomatis setelah 3 detik
+                toastTimeout = setTimeout(() => {
+                    toastNotification.classList.add('translate-y-4', 'opacity-0');
+                    setTimeout(() => {
+                        toastNotification.classList.add('hidden');
+                    }, 300);
+                }, 3000);
+            }
+
+            // 5. EVENT LISTENER UNTUK INTERAKSI PENGGUNA
+
+            // Pembaruan langsung (real-time) saat pengguna mengetik nomor atau pesan
+            phoneInput.addEventListener('input', () => generateWhatsAppLink(false));
+            
+            messageInput.addEventListener('input', () => {
+                charCounter.textContent = `${messageInput.value.length} karakter`;
+                generateWhatsAppLink(false);
+            });
+
+            // Saat formulir disubmit (klik tombol "Buat Link WhatsApp")
+            waForm.addEventListener('submit', (e) => {
+                e.preventDefault(); // Mencegah reload halaman
+                generateWhatsAppLink(true);
+            });
+
+            // Tombol hapus nomor cepat (ikon X)
+            clearPhoneBtn.addEventListener('click', () => {
+                phoneInput.value = '';
+                phoneInput.focus();
+                generateWhatsAppLink(false);
+            });
+
+            // Klik chip template pesan cepat
+            templateChips.forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const templateText = chip.getAttribute('data-template');
+                    messageInput.value = templateText;
+                    charCounter.textContent = `${messageInput.value.length} karakter`;
+                    generateWhatsAppLink(false);
+                    showToast('Template pesan diterapkan!', 'success');
+                });
+            });
+
+            // Tombol Reset seluruh formulir
+            resetBtn.addEventListener('click', () => {
+                phoneInput.value = '';
+                messageInput.value = '';
+                charCounter.textContent = '0 karakter';
+                phoneError.classList.add('hidden');
+                phoneInput.classList.remove('border-red-400', 'focus:border-red-500');
+                generateWhatsAppLink(false);
+                showToast('Formulir telah dibersihkan', 'success');
+            });
+
+            // Tombol Salin Link ke Clipboard (menggunakan metode kompatibel di semua browser/iframe)
+            copyBtn.addEventListener('click', () => {
+                if (!currentGeneratedUrl) return;
+
+                // Buat elemen textarea sementara untuk menyalin teks secara andal
+                const tempInput = document.createElement('textarea');
+                tempInput.value = currentGeneratedUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                tempInput.setSelectionRange(0, 99999); // Untuk perangkat mobile
+
+                try {
+                    document.execCommand('copy');
+                    
+                    // Ubah tampilan tombol sementara sebagai konfirmasi visual
+                    copyIcon.className = 'fa-solid fa-check text-xl text-wa-light';
+                    copyBtnText.textContent = 'Tersalin!';
+                    showToast('Link WhatsApp berhasil disalin ke clipboard!', 'success');
+
+                    setTimeout(() => {
+                        copyIcon.className = 'fa-regular fa-copy text-xl';
+                        copyBtnText.textContent = 'Salin Link';
+                    }, 2000);
+                } catch (err) {
+                    showToast('Gagal menyalin link, silakan salin secara manual.', 'error');
+                } finally {
+                    document.body.removeChild(tempInput);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
